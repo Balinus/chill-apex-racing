@@ -9,6 +9,6 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- League data is fetched from JustRace in `src/lib/justrace.functions.ts` and cached in server memory for one hour (fetchedAt shown in DataNote) — keeps pages fast without a database.
+- League data is fetched from JustRace in `src/lib/justrace.functions.ts` and cached for one hour in the Cloud table league_cache (plus server memory) (fetchedAt shown in DataNote) — keeps pages fast without a database.
 - Filter JustRace computer drivers inside `parseStandings`, before any positions or aggregates are calculated, so every standings, results and career view applies the same exclusion.
 - Shared mobile navigation uses the existing Sheet and Button controls so the same six destinations remain accessible without a scrolling header.

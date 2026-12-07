@@ -73,11 +73,25 @@ let cached: { at: number; data: Promise<LeagueData> } | null = null;
 
 export const getLeagueData = createServerFn({ method: "GET" }).handler(async (): Promise<LeagueData> => {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
-  const entry = { at: Date.now(), data: fetchLeagueData() };
+  const entry = { at: Date.now(), data: loadLeagueData() };
   cached = entry;
   entry.data.catch(() => { if (cached === entry) cached = null; });
   return entry.data;
 });
+
+async function loadLeagueData(): Promise<LeagueData> {
+  const { readCache, writeCache } = await import("./justrace/cache.server");
+  const stored = await readCache<LeagueData>();
+  if (stored && Date.now() - new Date(stored.fetchedAt).getTime() < CACHE_MS) return stored.data;
+  try {
+    const fresh = await fetchLeagueData();
+    await writeCache(fresh, fresh.fetchedAt);
+    return fresh;
+  } catch (e) {
+    if (stored) return stored.data; // JustRace down: serve last known stats
+    throw e;
+  }
+}
 
 async function fetchLeagueData(): Promise<LeagueData> {
   const community = await get<{
