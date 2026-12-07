@@ -68,7 +68,18 @@ type RawDetail = {
 type RawTrack = { id: number; name: string; extra_data?: { translated_name?: string; city?: string; country?: string; length?: number } };
 type RawClass = { value: number; name: string; translated_name?: string; description?: string };
 
+const CACHE_MS = 60 * 60_000;
+let cached: { at: number; data: Promise<LeagueData> } | null = null;
+
 export const getLeagueData = createServerFn({ method: "GET" }).handler(async (): Promise<LeagueData> => {
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
+  const entry = { at: Date.now(), data: fetchLeagueData() };
+  cached = entry;
+  entry.data.catch(() => { if (cached === entry) cached = null; });
+  return entry.data;
+});
+
+async function fetchLeagueData(): Promise<LeagueData> {
   const community = await get<{
     CommunityId: number; Name: string; DescHtmlContent: string; DiscordUrl: string; PrimaryLogoUrl: string;
   }>(`/community/api/GetCommunityBySubdomain/${SUBDOMAIN}`);
@@ -146,12 +157,12 @@ export const getLeagueData = createServerFn({ method: "GET" }).handler(async ():
     championships, tracks, classes,
     fetchedAt: new Date().toISOString(),
   };
-});
+}
 
 export const leagueQuery = queryOptions({
   queryKey: ["league"],
   queryFn: () => getLeagueData(),
-  staleTime: 5 * 60_000,
+  staleTime: 60 * 60_000,
 });
 
 export type Driver = {
@@ -186,3 +197,10 @@ export const fmtDate = (iso: string, withTime = false) =>
     day: "2-digit", month: "short", year: "numeric",
     ...(withTime ? { hour: "2-digit", minute: "2-digit", timeZone: "America/Toronto", timeZoneName: "short" } : {}),
   });
+
+export const fmtUpdated = (iso: string) => {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return `${date} at ${time} UTC`;
+};

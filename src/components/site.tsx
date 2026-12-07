@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Menu } from "lucide-react";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fmtUpdated, leagueQuery } from "@/lib/justrace.functions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -114,10 +116,12 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function DataNote() {
+  const { data } = useQuery(leagueQuery);
   return (
     <p className="mt-12 border-t pt-4 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-      Live data / updated automatically from{" "}
-      <a href={JUSTRACE_URL} target="_blank" rel="noreferrer" className="underline hover:text-foreground">JustRace</a>.
+      Stats refresh hourly from{" "}
+      <a href={JUSTRACE_URL} target="_blank" rel="noreferrer" className="underline hover:text-foreground">JustRace</a>
+      {data?.fetchedAt && <> / Last updated on {fmtUpdated(data.fetchedAt)}</>}.
     </p>
   );
 }
