@@ -1,23 +1,10 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "0.0.0-dev.70",
+  "sdkVersion": "0.0.0-dev.73",
   "workflowId": "refresh-league-stats",
   "description": "Refreshes the saved league stats from JustRace every hour so visitors always see recent results without waiting.",
   "workflowVersion": "v1",
-  "triggers": [
-    {
-      "id": "hourly-league-stats",
-      "schedule": {
-        "cadence": {
-          "hourly": {}
-        },
-        "timeZone": "UTC",
-        "enabled": true,
-        "overlapPolicy": "skip",
-        "input": {}
-      }
-    }
-  ],
+  "triggers": [],
   "graph": {
     "source": "inferred",
     "scope": "handler",
@@ -42,6 +29,6 @@
     "edges": [],
     "diagnostics": []
   },
-  "current": true,
+  "current": false,
   "routePath": "/api/workflows"
 }

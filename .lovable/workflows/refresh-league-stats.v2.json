@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "0.0.0-dev.73",
+  "workflowId": "refresh-league-stats",
+  "description": "Replaces the saved JustRace championships, events and driver statistics once a day without making visitors wait.",
+  "workflowVersion": "v2",
+  "triggers": [
+    {
+      "id": "daily-league-stats",
+      "schedule": {
+        "cadence": {
+          "daily": {
+            "hours": [
+              6
+            ]
+          }
+        },
+        "timeZone": "UTC",
+        "enabled": true,
+        "overlapPolicy": "skip",
+        "input": {}
+      }
+    }
+  ],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Update saved league data",
+        "step": {
+          "stepId": "refresh-stats",
+          "description": "Downloads the current league data from chillapexracing.justrace.net and replaces the shared saved copy.\n- Includes additions, edits and removals instead of appending to old event lists.\n- Only lists events belonging to their own championship, excluding linked events from other championships.\n- Leaves out computer (AI) drivers.\n- Keeps the previous saved data and update time if any download or save fails.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 30000,
+            "hasCustomShouldRetry": false,
+            "timeoutMs": 120000
+          }
+        }
+      }
+    ],
+    "edges": [],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
