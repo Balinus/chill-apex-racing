@@ -5,7 +5,7 @@ const API = "https://www.justrace.net/apiv3";
 const SUBDOMAIN = "chillapexracing";
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API}${path}`, { headers: { Accept: "application/json" } });
+  const res = await fetch(`${API}${path}`, { headers: { Accept: "application/json" }, cache: "no-store" });
   if (!res.ok) throw new Error(`JustRace ${path} failed [${res.status}]: ${await res.text()}`);
   return res.json() as Promise<T>;
 }
@@ -17,7 +17,7 @@ type RawSeason = {
 type RawDetail = {
   ServerScheduleId: number; ScheduleStartTime: string; TotalRegistered: number; IsFinished: boolean;
   EventImage: string; TrackImage: string; SeasonSchedules: string;
-  ServerSchedule: { TrackList: string; ClassList: string; QualifyDuration: number; RaceDuration: number };
+  ServerSchedule: { SeasonId: number; TrackList: string; ClassList: string; QualifyDuration: number; RaceDuration: number };
 };
 type RawTrack = { id: number; name: string; extra_data?: { translated_name?: string; city?: string; country?: string; length?: number } };
 type RawClass = { value: number; name: string; translated_name?: string; description?: string };
@@ -29,8 +29,8 @@ export async function fetchLeagueData(): Promise<LeagueData> {
 
   const [seasons, rawTracks, rawClasses] = await Promise.all([
     get<RawSeason[]>(`/season/api/GetCommunitySeasons/${community.CommunityId}`),
-    get<RawTrack[]>(`/refdata/api/GetAms2Tracks`).catch(() => [] as RawTrack[]),
-    get<RawClass[]>(`/refdata/api/GetAms2Classes`).catch(() => [] as RawClass[]),
+    get<RawTrack[]>(`/refdata/api/GetAms2Tracks`),
+    get<RawClass[]>(`/refdata/api/GetAms2Classes`),
   ]);
 
   const trackMap = new Map(rawTracks.map((t) => [String(t.id), t]));
@@ -42,13 +42,15 @@ export async function fetchLeagueData(): Promise<LeagueData> {
   const championships: Championship[] = await Promise.all(
     seasons.map(async (s) => {
       const [sched, standings] = await Promise.all([
-        get<{ ServerScheduleDetails: RawDetail[] }>(`/season/api/GetSeasonSchedules/${s.SeasonID}/${s.GameId}/false/false`)
-          .catch(() => ({ ServerScheduleDetails: [] as RawDetail[] })),
-        get<Record<string, unknown>[]>(`/season/api/GetSeasonStandings/${s.SeasonID}/${s.GameId}/0`).catch(() => []),
+        get<{ ServerScheduleDetails: RawDetail[] }>(`/season/api/GetSeasonSchedules/${s.SeasonID}/${s.GameId}/false/false`),
+        get<Record<string, unknown>[]>(`/season/api/GetSeasonStandings/${s.SeasonID}/${s.GameId}/0`),
       ]);
       const parsed = parseStandings(standings);
       const ran = new Set(parsed.flatMap((r) => r.races.map((x) => x.scheduleId)));
-      const details = [...sched.ServerScheduleDetails].sort((a, b) => a.ScheduleStartTime.localeCompare(b.ScheduleStartTime));
+      // JustRace can return linked/cloned events owned by a different season.
+      const details = sched.ServerScheduleDetails
+        .filter((d) => d.ServerSchedule.SeasonId === s.SeasonID)
+        .sort((a, b) => a.ScheduleStartTime.localeCompare(b.ScheduleStartTime));
       const rounds: Round[] = details.map((d, i) => ({
         id: d.ServerScheduleId,
         championshipId: s.SeasonID,

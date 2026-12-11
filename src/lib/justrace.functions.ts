@@ -49,21 +49,12 @@ export type LeagueData = {
 };
 
 
-const CACHE_MS = 5 * 60_000; // in-memory copy; the saved copy is refreshed hourly in the background
-let cached: { at: number; data: Promise<LeagueData> } | null = null;
-
-export const getLeagueData = createServerFn({ method: "GET" }).handler(async (): Promise<LeagueData> => {
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.data;
-  const entry = { at: Date.now(), data: loadLeagueData() };
-  cached = entry;
-  entry.data.catch(() => { if (cached === entry) cached = null; });
-  return entry.data;
-});
+export const getLeagueData = createServerFn({ method: "GET" }).handler(loadLeagueData);
 
 async function loadLeagueData(): Promise<LeagueData> {
   const { readCache } = await import("./justrace/cache.server");
   const stored = await readCache<LeagueData>();
-  // The hourly background workflow keeps this fresh; only fetch inline when nothing is saved yet.
+  // The daily workflow replaces the shared snapshot; visits never refresh an existing copy.
   if (stored) return stored.data;
   const { refreshLeagueCache } = await import("./justrace/fetch.server");
   return refreshLeagueCache();

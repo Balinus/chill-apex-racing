@@ -9,6 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- League data is fetched from JustRace in `src/lib/justrace.functions.ts` and saved in the Cloud table league_cache, refreshed hourly by the refresh-league-stats App Workflow; pages read only the saved copy (fetch inline only when empty) (fetchedAt shown in DataNote) — keeps pages fast without a database.
+- Fetch JustRace data in `src/lib/justrace/fetch.server.ts` and replace the entire persistent `league_cache` snapshot via the daily refresh-league-stats workflow; pages read the shared snapshot (bootstrap only if empty) and show fetchedAt in DataNote — visits must not scrape or retain stale server-memory copies.
+- Filter schedule details by `ServerSchedule.SeasonId` matching the requested championship before numbering or aggregating rounds — JustRace may return linked events owned by other championships.
+- Abort a snapshot refresh on any upstream or storage failure — incomplete data must not replace the last successful snapshot or advance its update time.
 - Filter JustRace computer drivers inside `parseStandings`, before any positions or aggregates are calculated, so every standings, results and career view applies the same exclusion.
 - Shared mobile navigation uses the existing Sheet and Button controls so the same six destinations remain accessible without a scrolling header.

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Correct cross-championship events, switch to daily persistent snapshots, refresh the saved copy and verify pages
 - [x] Apply the uploaded homepage review: revised hero, readable controls, mobile drawer and simplified footer
 - [x] Apply the visual identity card and rename the site to Chill Apex Racing
 - [ ] Hide the Lovable badge — blocked by editor role / Pro plan requirement

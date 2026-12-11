@@ -119,7 +119,7 @@ export function DataNote() {
   const { data } = useQuery(leagueQuery);
   return (
     <p className="mt-12 border-t pt-4 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-      Stats refresh hourly from{" "}
+      League data refreshes daily from{" "}
       <a href={JUSTRACE_URL} target="_blank" rel="noreferrer" className="underline hover:text-foreground">JustRace</a>
       {data?.fetchedAt && <> / Last updated on {fmtUpdated(data.fetchedAt)}</>}.
     </p>
