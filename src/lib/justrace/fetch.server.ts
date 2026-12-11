@@ -47,9 +47,14 @@ export async function fetchLeagueData(): Promise<LeagueData> {
       ]);
       const parsed = parseStandings(standings);
       const ran = new Set(parsed.flatMap((r) => r.races.map((x) => x.scheduleId)));
-      // JustRace can return linked/cloned events owned by a different season.
+      // SeasonSchedules is JustRace's authoritative list of championship races;
+      // the details response also contains their automatically created practice sessions.
+      const championshipRoundIds = new Set(
+        sched.ServerScheduleDetails.flatMap((d) => d.SeasonSchedules.split("|").filter(Boolean)),
+      );
+      // JustRace can also return linked/cloned events owned by a different season.
       const details = sched.ServerScheduleDetails
-        .filter((d) => d.ServerSchedule.SeasonId === s.SeasonID)
+        .filter((d) => d.ServerSchedule.SeasonId === s.SeasonID && championshipRoundIds.has(String(d.ServerScheduleId)))
         .sort((a, b) => a.ScheduleStartTime.localeCompare(b.ScheduleStartTime));
       const rounds: Round[] = details.map((d, i) => ({
         id: d.ServerScheduleId,

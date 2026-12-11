@@ -4,7 +4,12 @@ import { fetchLeagueData, refreshLeagueCache } from "./fetch.server";
 const { writeCache } = vi.hoisted(() => ({ writeCache: vi.fn() }));
 vi.mock("./cache.server", () => ({ writeCache }));
 
-function mockJustRace(events: { id: number; season: number }[], failSchedules = false) {
+function mockJustRace(
+  events: { id: number; season: number; championshipRound?: boolean }[],
+  failSchedules = false,
+  completed: number[] = [],
+) {
+  const championshipRoundIds = events.filter((event) => event.championshipRound !== false).map((event) => event.id);
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.includes("GetCommunityBySubdomain")) return Response.json({ CommunityId: 485, Name: "Chill Apex Racing", DescHtmlContent: "", DiscordUrl: "", PrimaryLogoUrl: "" });
     if (url.includes("GetCommunitySeasons")) return Response.json([{ SeasonID: 2324, Name: "World Tour Events Chapter 1", GameId: 4, Game: "AMS2", StartDate: "2027-01-01", EndDate: "2027-06-01", IsActive: true }]);
@@ -12,8 +17,20 @@ function mockJustRace(events: { id: number; season: number }[], failSchedules = 
       if (failSchedules) return new Response("unavailable", { status: 503 });
       return Response.json({ ServerScheduleDetails: events.map(({ id, season }) => ({
         ServerScheduleId: id, ScheduleStartTime: "2027-01-01T12:00:00Z", TotalRegistered: 1,
+        SeasonSchedules: championshipRoundIds.join("|"),
         ServerSchedule: { SeasonId: season, TrackList: "track", ClassList: "class", QualifyDuration: 10, RaceDuration: 20 },
       })) });
+    }
+    if (url.includes("GetSeasonStandings")) {
+      return Response.json(completed.length ? [{
+        SteamId: "driver", Fullname: "Human Driver",
+        ...Object.fromEntries(completed.map((id) => [`track|${id}|session`, { Data: [{
+          ServerScheduleId: id, SessionInfoId: id, Position: 1, QualifyPosition: 1,
+          FinishStatus: "Finished", DriverLaps: 10, Points: 25,
+          BonusForFastestLap: 0, BonusForPolePosition: 0, PointsAdjustment: 0,
+          HasSessionRun: true, IsVoided: false,
+        }] }])),
+      }] : []);
     }
     return Response.json([]);
   }));
@@ -22,6 +39,24 @@ function mockJustRace(events: { id: number; season: number }[], failSchedules = 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("JustRace shared snapshots", () => {
+  it("keeps Casual Riders practice sessions out of the calendar and its completed races out of upcoming", async () => {
+    mockJustRace([
+      { id: 765154, season: 2324 },
+      { id: 766027, season: 2324, championshipRound: false },
+      { id: 765173, season: 2324 },
+      { id: 766336, season: 2324, championshipRound: false },
+      { id: 765247, season: 2324 },
+      { id: 765248, season: 2324 },
+      { id: 765291, season: 2324 },
+      { id: 765249, season: 2324 },
+    ], false, [765154, 765173, 765247]);
+
+    const rounds = (await fetchLeagueData()).championships[0]!.rounds;
+    expect(rounds.map((round) => round.id)).toEqual([765154, 765173, 765247, 765248, 765291, 765249]);
+    expect(rounds.filter((round) => round.finished).map((round) => round.id)).toEqual([765154, 765173, 765247]);
+    expect(rounds.filter((round) => !round.finished).map((round) => round.id)).toEqual([765248, 765291, 765249]);
+  });
+
   it("excludes linked events belonging to another championship before numbering rounds", async () => {
     mockJustRace([{ id: 765844, season: 2324 }, { id: 766278, season: 2323 }]);
     const data = await fetchLeagueData();
