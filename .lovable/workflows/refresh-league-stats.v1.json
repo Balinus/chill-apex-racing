@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "0.0.0-dev.73",
+  "sdkVersion": "0.0.0-dev.75",
   "workflowId": "refresh-league-stats",
   "description": "Refreshes the saved league stats from JustRace every hour so visitors always see recent results without waiting.",
   "workflowVersion": "v1",
