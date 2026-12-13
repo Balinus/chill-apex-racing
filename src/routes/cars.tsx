@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { leagueQuery } from "@/lib/justrace.functions";
-import { Badge, DataNote, Empty, Page, PageHeader } from "@/components/site";
+import { DataNote, Empty, Page, PageHeader } from "@/components/site";
+import { EventCounts } from "@/components/event-counts";
 
 export const Route = createFileRoute("/cars")({
   head: () => ({
@@ -30,7 +31,7 @@ function Cars() {
               <div key={c.id} className="border-l-4 border-l-primary border-y border-r bg-card p-5 shadow-panel">
                 <h2 className="font-display text-3xl tracking-wide">{c.name}</h2>
                 {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
-                <div className="mt-4"><Badge tone="primary">{c.rounds} {c.rounds === 1 ? "race" : "races"}</Badge></div>
+                <div className="mt-4"><EventCounts rounds={data.championships.flatMap((championship) => championship.rounds).filter((r) => r.carClass === c.name)} fetchedAt={data.fetchedAt} /></div>
               </div>
             ))}
           </div>

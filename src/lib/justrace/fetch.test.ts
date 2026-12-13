@@ -8,17 +8,18 @@ function mockJustRace(
   events: { id: number; season: number; championshipRound?: boolean }[],
   failSchedules = false,
   completed: number[] = [],
+  hotLap = false,
 ) {
   const championshipRoundIds = events.filter((event) => event.championshipRound !== false).map((event) => event.id);
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url.includes("GetCommunityBySubdomain")) return Response.json({ CommunityId: 485, Name: "Chill Apex Racing", DescHtmlContent: "", DiscordUrl: "", PrimaryLogoUrl: "" });
-    if (url.includes("GetCommunitySeasons")) return Response.json([{ SeasonID: 2324, Name: "World Tour Events Chapter 1", GameId: 4, Game: "AMS2", StartDate: "2027-01-01", EndDate: "2027-06-01", IsActive: true }]);
+    if (url.includes("GetCommunitySeasons")) return Response.json([{ SeasonID: 2324, Name: hotLap ? "World Tour Hot Laps Chapter 1" : "World Tour Events Chapter 1", GameId: 4, Game: "AMS2", StartDate: "2027-01-01", EndDate: "2027-06-01", IsActive: true }]);
     if (url.includes("GetSeasonSchedules")) {
       if (failSchedules) return new Response("unavailable", { status: 503 });
       return Response.json({ ServerScheduleDetails: events.map(({ id, season }) => ({
         ServerScheduleId: id, ScheduleStartTime: "2027-01-01T12:00:00Z", TotalRegistered: 1,
         SeasonSchedules: championshipRoundIds.join("|"),
-        ServerSchedule: { SeasonId: season, TrackList: "track", ClassList: "class", QualifyDuration: 10, RaceDuration: 20 },
+        ServerSchedule: { SeasonId: season, TrackList: "track", ClassList: "class", QualifyDuration: hotLap ? 0 : 10, RaceDuration: hotLap ? 0 : 20, PracticeDuration: hotLap ? 240 : 0 },
       })) });
     }
     if (url.includes("GetSeasonStandings")) {
@@ -39,6 +40,12 @@ function mockJustRace(
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("JustRace shared snapshots", () => {
+  it("recognizes the Hot Laps championship's open-practice events as a separate type", async () => {
+    mockJustRace([{ id: 766278, season: 2324 }], false, [], true);
+    const data = await fetchLeagueData();
+    expect(data.championships[0]!.rounds[0]!.kind).toBe("hotlap");
+    expect(data.championships[0]!.rounds[0]!.practiceMins).toBe(240);
+  });
   it("keeps Casual Riders practice sessions out of the calendar and its completed races out of upcoming", async () => {
     mockJustRace([
       { id: 765154, season: 2324 },

@@ -1,6 +1,8 @@
+import { EventTime } from "@/components/event-time";
+import { eventStatus, eventKind } from "@/lib/justrace/status";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { leagueQuery, fmtDate, type Round } from "@/lib/justrace.functions";
+import { leagueQuery, type Round } from "@/lib/justrace.functions";
 import { Badge, DataNote, Empty, JUSTRACE_URL, Page, PageHeader } from "@/components/site";
 
 export const Route = createFileRoute("/events/")({
@@ -24,10 +26,10 @@ function EventCard({ r }: { r: Round }) {
       className="group overflow-hidden border bg-card shadow-panel transition-colors hover:border-primary">
       {(r.image || r.trackImage) && <img src={r.image ?? r.trackImage!} alt={r.track} loading="lazy" className="aspect-video w-full object-cover" />}
       <div className="p-4">
-        <div className="text-xs uppercase tracking-wider text-primary">{r.championship} · Round {r.round} of {r.totalRounds}</div>
+        <div className="text-xs uppercase tracking-wider text-primary">{r.championship} · {eventKind(r)} · Round {r.round} of {r.totalRounds}</div>
         <h3 className="mt-1 font-display text-2xl tracking-wide">{r.track}</h3>
-        <p className="text-sm text-muted-foreground">{fmtDate(r.start, true)}</p>
-        <div className="mt-3 flex flex-wrap gap-2"><Badge>{r.carClass}</Badge><Badge>Q {r.qualifyMins}m · R {r.raceMins}m</Badge></div>
+        <EventTime round={r} />
+        <div className="mt-3 flex flex-wrap gap-2"><Badge>{r.carClass}</Badge>{r.kind === "hotlap" ? <Badge>Hot Laps</Badge> : <Badge>Q {r.qualifyMins}m · R {r.raceMins}m</Badge>}</div>
       </div>
     </Link>
   );
@@ -36,8 +38,9 @@ function EventCard({ r }: { r: Round }) {
 function Events() {
   const { data } = useSuspenseQuery(leagueQuery);
   const all = data.championships.flatMap((c) => c.rounds);
-  const upcoming = all.filter((r) => !r.finished).sort((a, b) => a.start.localeCompare(b.start));
+  const upcoming = all.filter((r) => eventStatus(r, data.fetchedAt) === "Upcoming").sort((a, b) => a.start.localeCompare(b.start));
   const done = all.filter((r) => r.finished).sort((a, b) => b.start.localeCompare(a.start));
+  const noResults = all.filter((r) => eventStatus(r, data.fetchedAt) === "No results").sort((a, b) => b.start.localeCompare(a.start));
   return (
     <>
       <PageHeader title="Race Events" subtitle="Upcoming races and results from completed events.">
@@ -55,6 +58,13 @@ function Events() {
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {done.length ? done.map((r) => <EventCard key={r.id} r={r} />) : <Empty>No completed events yet.</Empty>}
         </div>
+        {noResults.length > 0 && <>
+          <h2 className="mt-12 font-display text-3xl tracking-wide">Past events without results</h2>
+          <p className="mt-2 text-sm text-muted-foreground">No results were available at the last update. This does not confirm cancellation or abandonment.</p>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {noResults.map((r) => <EventCard key={r.id} r={r} />)}
+          </div>
+        </>}
         <DataNote />
       </Page>
     </>

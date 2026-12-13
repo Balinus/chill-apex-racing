@@ -1,4 +1,5 @@
 import { assetUrl, parseStandings } from "./parse";
+import { cleanCarDescription } from "./status";
 import type { Championship, LeagueData, Round, Track, CarClass } from "../justrace.functions";
 
 const API = "https://www.justrace.net/apiv3";
@@ -17,7 +18,7 @@ type RawSeason = {
 type RawDetail = {
   ServerScheduleId: number; ScheduleStartTime: string; TotalRegistered: number; IsFinished: boolean;
   EventImage: string; TrackImage: string; SeasonSchedules: string;
-  ServerSchedule: { SeasonId: number; TrackList: string; ClassList: string; QualifyDuration: number; RaceDuration: number };
+  ServerSchedule: { SeasonId: number; TrackList: string; ClassList: string; QualifyDuration: number; RaceDuration: number; PracticeDuration?: number };
 };
 type RawTrack = { id: number; name: string; extra_data?: { translated_name?: string; city?: string; country?: string; length?: number } };
 type RawClass = { value: number; name: string; translated_name?: string; description?: string };
@@ -68,6 +69,8 @@ export async function fetchLeagueData(): Promise<LeagueData> {
         carClass: className(d.ServerSchedule.ClassList),
         qualifyMins: d.ServerSchedule.QualifyDuration,
         raceMins: d.ServerSchedule.RaceDuration,
+        kind: /hot\s*laps?/i.test(s.Name) && d.ServerSchedule.QualifyDuration === 0 && d.ServerSchedule.RaceDuration === 0 ? "hotlap" : "race",
+        practiceMins: d.ServerSchedule.PracticeDuration ?? 0,
         registered: d.TotalRegistered,
         image: assetUrl(d.EventImage),
         trackImage: assetUrl(d.TrackImage),
@@ -96,8 +99,8 @@ export async function fetchLeagueData(): Promise<LeagueData> {
 
   const classes: CarClass[] = [...classCount].map(([name, n]) => {
     const c = rawClasses.find((x) => (x.translated_name ?? x.name) === name);
-    return { id: c ? String(c.value) : name, name, description: c?.description ?? "", rounds: n };
-  }).sort((a, b) => b.rounds - a.rounds);
+    return { id: c ? String(c.value) : name, name, description: cleanCarDescription(c?.description ?? ""), rounds: n };
+  }).filter((c) => c.id !== "0" && !/^choose (?:class \/ )?car on join$/i.test(c.name)).sort((a, b) => b.rounds - a.rounds);
 
   return {
     name: community.Name,

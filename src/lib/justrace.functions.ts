@@ -19,6 +19,8 @@ export type Round = {
   image: string | null;
   trackImage: string | null;
   finished: boolean;
+  kind?: "race" | "hotlap";
+  practiceMins?: number;
 };
 
 export type Championship = {

@@ -32,6 +32,7 @@ type RawData = {
   QualifyPosition: number;
   FinishStatus: string;
   DriverLaps: number;
+  SessionTotalLaps?: number;
   Points: number;
   BonusForFastestLap: number;
   BonusForPolePosition: number;
@@ -63,7 +64,10 @@ export function parseStandings(raw: Record<string, unknown>[]): StandingRow[] {
           sessionId: d.SessionInfoId,
           position: d.Position,
           qualifyPosition: d.QualifyPosition,
-          finishStatus: d.FinishStatus,
+          // A positive lap count disproves DNS, but does not prove the driver finished.
+          finishStatus: d.FinishStatus === "DNS" && d.DriverLaps > 0
+            ? (d.SessionTotalLaps && d.DriverLaps >= d.SessionTotalLaps ? "Finished" : "Classified")
+            : d.FinishStatus,
           laps: d.DriverLaps,
           points: entryPoints(d),
           hasRun: d.HasSessionRun,

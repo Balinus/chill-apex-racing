@@ -8,6 +8,15 @@ const d = (o: Record<string, unknown>) => ({
 });
 
 describe("championship points", () => {
+  it("does not label drivers who completed laps as DNS, and preserves real non-starts and retirements", () => {
+    const rows = parseStandings([{ SteamId: "a", Fullname: "A", "x|1|r|9": { Data: [
+      d({ FinishStatus: "DNS", DriverLaps: 20 }),
+      d({ FinishStatus: "DNS", DriverLaps: 0, Position: 0 }),
+      d({ FinishStatus: "DNF", DriverLaps: 5 }),
+      d({ FinishStatus: "DNS", DriverLaps: 26, SessionTotalLaps: 26 }),
+    ] } }]);
+    expect(rows[0]!.races.map((r) => r.finishStatus)).toEqual(["Classified", "DNS", "DNF", "Finished"]);
+  });
   it("adds pole, fastest lap and adjustments to race points", () => {
     expect(entryPoints(d({ BonusForFastestLap: 1, PointsAdjustment: -2 }))).toBe(25);
   });

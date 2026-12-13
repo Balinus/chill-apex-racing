@@ -1,3 +1,5 @@
+import { EventTime } from "@/components/event-time";
+import { championshipStatus, eventStatus, eventKind } from "@/lib/justrace/status";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { leagueQuery, fmtDate } from "@/lib/justrace.functions";
@@ -32,7 +34,7 @@ function ChampionshipPage() {
   return (
     <>
       <PageHeader title={c.name} subtitle={`${c.game} · ${fmtDate(c.start)} – ${fmtDate(c.end)}`}>
-        <div className="mt-4"><Badge tone={c.active ? "primary" : "muted"}>{c.active ? "Active" : "Finished"}</Badge></div>
+        <div className="mt-4"><Badge tone={championshipStatus(c, data.fetchedAt) === "Active" ? "primary" : "muted"}>{championshipStatus(c, data.fetchedAt)}</Badge></div>
       </PageHeader>
       <Page>
         <h2 className="font-display text-3xl tracking-wide">Standings</h2>
@@ -73,10 +75,11 @@ function ChampionshipPage() {
             <Link key={r.id} to="/events/$id" params={{ id: String(r.id) }}
               className="flex items-center justify-between rounded-sm border bg-card p-4 transition hover:border-primary">
               <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Round {r.round} · {fmtDate(r.start, true)}</div>
+                <div className="text-xs uppercase tracking-wider text-muted-foreground">{eventKind(r)} · Round {r.round}</div>
                 <div className="font-display text-2xl tracking-wide">{r.track}</div>
+                <EventTime round={r} />
               </div>
-              <Badge tone={r.finished ? "muted" : "primary"}>{r.finished ? "Completed" : "Upcoming"}</Badge>
+              <Badge tone={eventStatus(r, data.fetchedAt) === "Upcoming" ? "primary" : "muted"}>{eventStatus(r, data.fetchedAt)}</Badge>
             </Link>
           ))}
         </div>

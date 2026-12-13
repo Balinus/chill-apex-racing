@@ -14,3 +14,7 @@
 - Abort a snapshot refresh on any upstream or storage failure — incomplete data must not replace the last successful snapshot or advance its update time.
 - Filter JustRace computer drivers inside `parseStandings`, before any positions or aggregates are calculated, so every standings, results and career view applies the same exclusion.
 - Shared mobile navigation uses the existing Sheet and Button controls so the same six destinations remain accessible without a scrolling header.
+
+- Use shared JustRace status, count and time helpers across event, championship, car and track screens; use snapshot time for status consistency and never infer cancellation from missing results.
+- Keep official qualifying time separate from the upstream server schedule, using the league's Montréal time-zone policy with daylight saving.
+- Normalize contradictory DNS labels in parseStandings using lap evidence; preserve real DNS/DNF statuses and points.
