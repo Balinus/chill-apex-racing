@@ -1,6 +1,6 @@
 # Roadmap
-- [ ] Correct results labels, event/championship statuses, Hot Laps presentation, car placeholders and race counts
-- [ ] Show confirmed World Tour qualifying at 08:45 Montréal, separately from server opening, and verify all affected screens
+- [x] Correct results labels, event/championship statuses, Hot Laps presentation, car placeholders and race counts
+- [x] Show confirmed World Tour qualifying at 08:45 Montréal, separately from server opening, and verify all affected screens
 - [x] Correct cross-championship events, switch to daily persistent snapshots, refresh the saved copy and verify pages
 - [x] Apply the uploaded homepage review: revised hero, readable controls, mobile drawer and simplified footer
 - [x] Apply the visual identity card and rename the site to Chill Apex Racing
