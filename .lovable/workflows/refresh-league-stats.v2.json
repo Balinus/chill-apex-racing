@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "0.0.0-dev.75",
+  "sdkVersion": "0.0.0-dev.76",
   "workflowId": "refresh-league-stats",
   "description": "Replaces the saved JustRace championships, events and driver statistics once a day without making visitors wait.",
   "workflowVersion": "v2",
