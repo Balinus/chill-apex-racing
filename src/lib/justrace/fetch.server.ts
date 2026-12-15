@@ -18,12 +18,13 @@ type RawSeason = {
 type RawDetail = {
   ServerScheduleId: number; ScheduleStartTime: string; TotalRegistered: number; IsFinished: boolean;
   EventImage: string; TrackImage: string; SeasonSchedules: string;
-  ServerSchedule: { SeasonId: number; TrackList: string; ClassList: string; QualifyDuration: number; RaceDuration: number; PracticeDuration?: number };
+  ServerSchedule: { SeasonId: number; TrackList: string; ClassList: string; QualifyDuration: number; RaceDuration: number; PracticeDuration?: number; ToDateTime?: string };
 };
 type RawTrack = { id: number; name: string; extra_data?: { translated_name?: string; city?: string; country?: string; length?: number } };
 type RawClass = { value: number; name: string; translated_name?: string; description?: string };
 
 export async function fetchLeagueData(): Promise<LeagueData> {
+  const snapshotTime = Date.now();
   const community = await get<{
     CommunityId: number; Name: string; DescHtmlContent: string; DiscordUrl: string; PrimaryLogoUrl: string;
   }>(`/community/api/GetCommunityBySubdomain/${SUBDOMAIN}`);
@@ -74,7 +75,12 @@ export async function fetchLeagueData(): Promise<LeagueData> {
         registered: d.TotalRegistered,
         image: assetUrl(d.EventImage),
         trackImage: assetUrl(d.TrackImage),
-        finished: d.IsFinished || ran.has(d.ServerScheduleId),
+        // A completed practice session does not close an ongoing Hot Laps event.
+        finished: /hot\s*laps?/i.test(s.Name) && d.ServerSchedule.QualifyDuration === 0 && d.ServerSchedule.RaceDuration === 0
+          ? (d.ServerSchedule.ToDateTime && Date.parse(d.ServerSchedule.ToDateTime) > 0
+            ? Date.parse(d.ServerSchedule.ToDateTime) <= snapshotTime && (d.IsFinished || ran.has(d.ServerScheduleId))
+            : Boolean(d.IsFinished))
+          : d.IsFinished || ran.has(d.ServerScheduleId),
       }));
       return {
         id: s.SeasonID, name: s.Name, game: s.Game, start: s.StartDate, end: s.EndDate,

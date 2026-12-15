@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import type { StandingRow } from "./justrace/parse";
+import { scoringLeague, scoringStandings } from "./justrace/stats";
 
 
 export type Round = {
@@ -57,9 +58,9 @@ async function loadLeagueData(): Promise<LeagueData> {
   const { readCache } = await import("./justrace/cache.server");
   const stored = await readCache<LeagueData>();
   // The daily workflow replaces the shared snapshot; visits never refresh an existing copy.
-  if (stored) return stored.data;
+  if (stored) return scoringLeague(stored.data);
   const { refreshLeagueCache } = await import("./justrace/fetch.server");
-  return refreshLeagueCache();
+  return scoringLeague(await refreshLeagueCache());
 }
 
 
@@ -79,17 +80,19 @@ export function buildDrivers(data: LeagueData): Driver[] {
   const map = new Map<string, Driver>();
   for (const c of data.championships) {
     const done = c.rounds.length > 0 && c.rounds.every((r) => r.finished);
-    c.standings.forEach((s, i) => {
+    const hotLapIds = new Set(c.rounds.filter((r) => r.kind === "hotlap").map((r) => r.id));
+    scoringStandings(c).forEach((s, i) => {
       const d = map.get(s.driverId) ?? {
         id: s.driverId, name: s.name, realName: s.realName, country: s.country,
         starts: 0, wins: 0, podiums: 0, points: 0, titles: 0, history: [],
       };
-      d.starts += s.races.length;
-      d.wins += s.races.filter((r) => r.position === 1).length;
-      d.podiums += s.races.filter((r) => r.position >= 1 && r.position <= 3).length;
+      const races = s.races.filter((r) => !hotLapIds.has(r.scheduleId));
+      d.starts += races.length;
+      d.wins += races.filter((r) => r.position === 1).length;
+      d.podiums += races.filter((r) => r.position >= 1 && r.position <= 3).length;
       d.points += s.total;
       if (done && i === 0 && s.total > 0) d.titles += 1;
-      d.history.push({ championshipId: c.id, championship: c.name, position: i + 1, points: s.total, starts: s.races.length });
+      d.history.push({ championshipId: c.id, championship: c.name, position: i + 1, points: s.total, starts: races.length });
       map.set(s.driverId, d);
     });
   }

@@ -18,3 +18,4 @@
 - Use shared JustRace status, count and time helpers across event, championship, car and track screens; use snapshot time for status consistency and never infer cancellation from missing results.
 - Keep official qualifying time separate from the upstream server schedule, using the league's Montréal time-zone policy with daylight saving.
 - Normalize contradictory DNS labels in parseStandings using lap evidence; preserve real DNS/DNF statuses and points.
+- Normalize Hot Laps scoring through `justrace/stats.ts` on snapshot reads: average repeated sessions once per closed event, and exclude Hot Laps from race starts, wins and podiums; use upstream closing time rather than session results to determine completion.

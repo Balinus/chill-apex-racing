@@ -5,7 +5,7 @@ const { writeCache } = vi.hoisted(() => ({ writeCache: vi.fn() }));
 vi.mock("./cache.server", () => ({ writeCache }));
 
 function mockJustRace(
-  events: { id: number; season: number; championshipRound?: boolean }[],
+  events: { id: number; season: number; championshipRound?: boolean; closes?: string }[],
   failSchedules = false,
   completed: number[] = [],
   hotLap = false,
@@ -16,10 +16,10 @@ function mockJustRace(
     if (url.includes("GetCommunitySeasons")) return Response.json([{ SeasonID: 2324, Name: hotLap ? "World Tour Hot Laps Chapter 1" : "World Tour Events Chapter 1", GameId: 4, Game: "AMS2", StartDate: "2027-01-01", EndDate: "2027-06-01", IsActive: true }]);
     if (url.includes("GetSeasonSchedules")) {
       if (failSchedules) return new Response("unavailable", { status: 503 });
-      return Response.json({ ServerScheduleDetails: events.map(({ id, season }) => ({
+      return Response.json({ ServerScheduleDetails: events.map(({ id, season, closes }) => ({
         ServerScheduleId: id, ScheduleStartTime: "2027-01-01T12:00:00Z", TotalRegistered: 1,
         SeasonSchedules: championshipRoundIds.join("|"),
-        ServerSchedule: { SeasonId: season, TrackList: "track", ClassList: "class", QualifyDuration: hotLap ? 0 : 10, RaceDuration: hotLap ? 0 : 20, PracticeDuration: hotLap ? 240 : 0 },
+        ServerSchedule: { SeasonId: season, TrackList: "track", ClassList: "class", QualifyDuration: hotLap ? 0 : 10, RaceDuration: hotLap ? 0 : 20, PracticeDuration: hotLap ? 240 : 0, ToDateTime: closes },
       })) });
     }
     if (url.includes("GetSeasonStandings")) {
@@ -40,6 +40,18 @@ function mockJustRace(
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("JustRace shared snapshots", () => {
+  it("does not finish Hot Laps when a session ends before the event's closing time", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-15T19:07:00Z"));
+    mockJustRace([{ id: 766278, season: 2324, closes: "2026-12-18T13:30:00Z" }], false, [766278], true);
+    expect((await fetchLeagueData()).championships[0]!.rounds[0]!.finished).toBe(false);
+    vi.restoreAllMocks();
+  });
+  it("finishes Hot Laps with recorded results after the event closes", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-18T14:00:00Z"));
+    mockJustRace([{ id: 766278, season: 2324, closes: "2026-12-18T13:30:00Z" }], false, [766278], true);
+    expect((await fetchLeagueData()).championships[0]!.rounds[0]!.finished).toBe(true);
+    vi.restoreAllMocks();
+  });
   it("recognizes the Hot Laps championship's open-practice events as a separate type", async () => {
     mockJustRace([{ id: 766278, season: 2324 }], false, [], true);
     const data = await fetchLeagueData();

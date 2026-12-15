@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Correct Hot Laps starts and finished-event points; verify saved data and driver/championship views
 - [x] Correct results labels, event/championship statuses, Hot Laps presentation, car placeholders and race counts
 - [x] Show confirmed World Tour qualifying at 08:45 Montréal, separately from server opening, and verify all affected screens
 - [x] Correct cross-championship events, switch to daily persistent snapshots, refresh the saved copy and verify pages
