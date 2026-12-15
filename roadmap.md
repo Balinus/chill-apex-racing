@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Connect homepage Next race and improve upcoming registration; test selection, fallback states and mobile/desktop ordering
 - [x] Correct Hot Laps starts and finished-event points; verify saved data and driver/championship views
 - [x] Correct results labels, event/championship statuses, Hot Laps presentation, car placeholders and race counts
 - [x] Show confirmed World Tour qualifying at 08:45 Montréal, separately from server opening, and verify all affected screens

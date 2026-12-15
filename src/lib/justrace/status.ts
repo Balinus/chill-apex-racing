@@ -1,4 +1,16 @@
-import type { Championship, Round } from "../justrace.functions";
+import type { Championship, LeagueData, Round } from "../justrace.functions";
+
+/** Use the same snapshot status as Events, with a current-time guard for old snapshots. */
+export function upcomingRaces(data: LeagueData, checkedAt: string) {
+  return data.championships.flatMap((c) => c.rounds)
+    .filter((r) => r.kind !== "hotlap" && eventStatus(r, data.fetchedAt) === "Upcoming"
+      && Date.parse(r.start) > Date.parse(checkedAt))
+    .sort((a, b) => a.start.localeCompare(b.start) || a.id - b.id);
+}
+
+export function nextRace(data: LeagueData, checkedAt: string) {
+  return upcomingRaces(data, checkedAt)[0] ?? null;
+}
 
 // Use the snapshot time so every screen agrees without starting another scrape.
 export function eventStatus(r: Pick<Round, "finished" | "start">, fetchedAt: string) {

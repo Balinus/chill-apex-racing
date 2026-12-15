@@ -3,8 +3,20 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import heroAsset from "@/assets/chill-apex-track-banner.png.asset.json";
 import { DISCORD_URL, JUSTRACE_URL } from "@/components/site";
 import { Button } from "@/components/ui/button";
+import { leagueQuery } from "@/lib/justrace.functions";
+import { NextRace, NextRaceFailure } from "@/components/next-race";
 
 export const Route = createFileRoute("/")({
+  loader: async ({ context }) => {
+    try {
+      await context.queryClient.ensureQueryData(leagueQuery);
+      return { feedFailed: false, checkedAt: new Date().toISOString() };
+    } catch {
+      return { feedFailed: true, checkedAt: new Date().toISOString() };
+    }
+  },
+  errorComponent: NextRaceFailure,
+  notFoundComponent: () => <p>Page not found.</p>,
   head: () => ({
     meta: [
       { title: "Chill Apex Racing — Sim-Racing League" },
@@ -13,6 +25,8 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Championships, race events, standings and a friendly sim-racing community." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: heroAsset.url },
+      { name: "twitter:image", content: heroAsset.url },
     ],
   }),
   component: Index,
@@ -28,6 +42,7 @@ const sections = [
 ] as const;
 
 function Index() {
+  const { feedFailed, checkedAt } = Route.useLoaderData();
   return (
     <main>
       <section className="relative overflow-hidden border-b">
@@ -41,10 +56,10 @@ function Index() {
               A sim-racing league for drivers of all skill levels. Bring your race craft;
               we’ll bring close battles, clean driving and a community that helps you get faster.
             </p>
-            <div className="mt-8 flex w-full max-w-[320px] flex-col gap-3">
-              <Button asChild className="clip-panel h-[54px] w-full rounded-none px-[26px] font-mono text-sm font-semibold uppercase shadow-none">
-                <a href={JUSTRACE_URL} target="_blank" rel="noreferrer">Find your next race <ArrowUpRight /></a>
-              </Button>
+            <div className="mt-8 w-full max-w-lg">
+              {feedFailed ? <NextRaceFailure /> : <NextRace checkedAt={checkedAt} />}
+            </div>
+            <div className="mt-3 flex w-full max-w-[320px] flex-col gap-3">
               <Button asChild variant="outline" className="clip-panel h-[54px] w-full rounded-none border-0 bg-foreground p-px shadow-none hover:bg-foreground">
                 <a href={DISCORD_URL} target="_blank" rel="noreferrer">
                   <span className="clip-panel-inset flex h-full w-full items-center justify-center gap-2 bg-background px-[26px] font-mono text-sm font-semibold uppercase text-foreground">

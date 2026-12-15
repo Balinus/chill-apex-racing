@@ -2,7 +2,8 @@ import { EventTime } from "@/components/event-time";
 import { eventStatus } from "@/lib/justrace/status";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { leagueQuery } from "@/lib/justrace.functions";
+import { fmtUpdated, leagueQuery } from "@/lib/justrace.functions";
+import { Button } from "@/components/ui/button";
 import { Badge, DataNote, Empty, Flag, JUSTRACE_URL, Page, PageHeader, td, th } from "@/components/site";
 
 export const Route = createFileRoute("/events/$id")({
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/events/$id")({
     const data = await context.queryClient.ensureQueryData(leagueQuery);
     const r = data.championships.flatMap((c) => c.rounds).find((x) => String(x.id) === params.id);
     if (!r) throw notFound();
-    return { title: `${r.championship} R${r.round}: ${r.track}` };
+    return { title: `${r.championship} R${r.round}: ${r.track}`, checkedAt: new Date().toISOString() };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
@@ -32,6 +33,8 @@ function EventPage() {
   const { data } = useSuspenseQuery(leagueQuery);
   const c = data.championships.find((x) => x.rounds.some((r) => String(r.id) === id))!;
   const r = c.rounds.find((x) => String(x.id) === id)!;
+  const { checkedAt } = Route.useLoaderData();
+  const status = eventStatus(r, checkedAt > data.fetchedAt ? checkedAt : data.fetchedAt);
   const results = c.standings
     .map((s) => ({ s, e: s.races.find((x) => x.scheduleId === r.id) }))
     .filter((x) => x.e)
@@ -39,9 +42,19 @@ function EventPage() {
   return (
     <>
       <PageHeader title={r.track} subtitle={`${c.name} · Round ${r.round} of ${r.totalRounds}`}>
-        <div className="mt-4"><EventTime round={r} /></div>
+        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" aria-label="Schedule and entry">
+          <EventTime round={r} />
+          {status === "Upcoming" && <div className="min-w-0">
+            <Button asChild className="h-auto min-h-11 whitespace-normal rounded-none px-4 py-3 font-semibold">
+              <a href={`${JUSTRACE_URL}/en/events`} target="_blank" rel="noreferrer">Open JustRace calendar</a>
+            </Button>
+            <p className="mt-2 text-sm text-reading">Look for {c.name} · Round {r.round} · {r.track}, using the schedule shown here.</p>
+            <p className="mt-2 text-sm font-semibold">{r.registered} registered</p>
+            <p className="mt-1 text-xs text-muted-foreground">Daily update · Last updated on {fmtUpdated(data.fetchedAt)}</p>
+          </div>}
+        </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Badge tone={eventStatus(r, data.fetchedAt) === "Upcoming" ? "primary" : "muted"}>{eventStatus(r, data.fetchedAt)}</Badge>
+          <Badge tone={status === "Upcoming" ? "primary" : "muted"}>{status}</Badge>
           <Badge>{r.carClass}</Badge>
           {r.kind === "hotlap" ? <Badge>Hot Laps</Badge> : <><Badge>Qualifying {r.qualifyMins} min</Badge><Badge>Race {r.raceMins} min</Badge></>}
         </div>
@@ -49,11 +62,9 @@ function EventPage() {
       <Page>
         {(r.image || r.trackImage) && <img src={r.image ?? r.trackImage!} alt={r.track} className="mb-10 max-h-96 w-full rounded-sm object-cover" />}
         {r.kind === "hotlap" && <p className="mb-6 text-muted-foreground">Hot Laps is an open practice event for setting lap times, not a qualifying session or a race.</p>}
-        <h2 className="font-display text-3xl tracking-wide">Results</h2>
+        {status === "Completed" && <h2 className="font-display text-3xl tracking-wide">Results</h2>}
         {results.length === 0 ? (
-          <div className="mt-4"><Empty>
-            {eventStatus(r, data.fetchedAt) !== "Upcoming" ? "No results recorded at the last update. Cancellation or abandonment is not confirmed." : <>Not started yet — {r.registered} registered. <a className="text-primary underline" href={`${JUSTRACE_URL}/en/events`} target="_blank" rel="noreferrer">Register on JustRace</a></>}
-          </Empty></div>
+          status !== "Upcoming" && <div className="mt-4"><Empty>No results recorded at the last update. Cancellation or abandonment is not confirmed.</Empty></div>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-sm border">
             <table className="w-full text-sm">

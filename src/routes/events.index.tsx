@@ -1,5 +1,5 @@
 import { EventTime } from "@/components/event-time";
-import { eventStatus, eventKind } from "@/lib/justrace/status";
+import { eventStatus, eventKind, upcomingRaces } from "@/lib/justrace/status";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { leagueQuery, type Round } from "@/lib/justrace.functions";
@@ -16,7 +16,10 @@ export const Route = createFileRoute("/events/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(leagueQuery),
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(leagueQuery);
+    return { checkedAt: new Date().toISOString() };
+  },
   component: Events,
 });
 
@@ -36,9 +39,11 @@ function EventCard({ r }: { r: Round }) {
 }
 
 function Events() {
+  const { checkedAt } = Route.useLoaderData();
   const { data } = useSuspenseQuery(leagueQuery);
   const all = data.championships.flatMap((c) => c.rounds);
-  const upcoming = all.filter((r) => eventStatus(r, data.fetchedAt) === "Upcoming").sort((a, b) => a.start.localeCompare(b.start));
+  const upcomingRaceIds = new Set(upcomingRaces(data, checkedAt).map((r) => r.id));
+  const upcoming = all.filter((r) => upcomingRaceIds.has(r.id) || (r.kind === "hotlap" && eventStatus(r, data.fetchedAt) === "Upcoming" && Date.parse(r.start) > Date.parse(checkedAt))).sort((a, b) => a.start.localeCompare(b.start));
   const done = all.filter((r) => r.finished).sort((a, b) => b.start.localeCompare(a.start));
   const noResults = all.filter((r) => eventStatus(r, data.fetchedAt) === "No results").sort((a, b) => b.start.localeCompare(a.start));
   return (
